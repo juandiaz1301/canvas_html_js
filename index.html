@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Juego de Ladrillos con HTML Canvas</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+        }
+        canvas {
+            border: 2px solid #333; /* Para ver los límites del canvas */
+            background-color: #ffffff;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>colisiones y rebote</h1>
+
+    <canvas id="miCanvas" width="400" height="300">
+        Tu navegador no admite el elemento &lt;canvas&gt;. [cite: 11]
+    </canvas>
+
+    <script>
+        // --- 1. CONFIGURACIÓN INICIAL Y CONTEXTO ---
+        const canvas = document.getElementById("miCanvas");
+        const ctx = canvas.getContext("2d"); // Obtiene el contexto de dibujo 2D [cite: 22]
+
+        // --- 2. VARIABLES DE ANIMACIÓN (Módulo 2: Rebote Diagonal) ---
+        // Posición inicial de la bola
+        let x = 50; // Posición inicial en X [cite: 105]
+        let y = 50; // Posición inicial en Y [cite: 106]
+        // Velocidad de movimiento (dx y dy se usan comúnmente en juegos, aquí speedX/Y)
+        let speedX = 3; // Velocidad horizontal [cite: 107]
+        let speedY = 3; // Velocidad vertical [cite: 108]
+        const ballRadius = 10;
+        
+        // --- 3. CONFIGURACIÓN DE OBJETOS DE JUEGO (Módulo 3: Ladrillos) ---
+        // Propiedades de la cuadrícula de ladrillos [cite: 134, 135]
+        const brickRowCount = 3;
+        const brickColumnCount = 5;
+        const brickWidth = 75;
+        const brickHeight = 20;
+        const brickPadding = 10; // Espacio entre ladrillos
+        const brickOffsetTop = 30; // Margen superior
+        const brickOffsetLeft = 30; // Margen izquierdo
+
+        // Array para almacenar los ladrillos [cite: 130]
+        const bricks = [];
+        for (let c = 0; c < brickColumnCount; c++) {
+            bricks[c] = [];
+            for (let r = 0; r < brickRowCount; r++) {
+                // Status: 1 = debe dibujarse (activo) [cite: 138]
+                bricks[c][r] = { x: 0, y: 0, status: 1 }; 
+            }
+        }
+
+        // --- 4. FUNCIONES DE DIBUJO ---
+
+        // Función para dibujar la bola (círculo)
+        function drawBall() {
+            ctx.beginPath();
+            // Los arcos/círculos se miden en radianes [cite: 57, 60]
+            ctx.arc(x, y, ballRadius, 0, Math.PI * 2); 
+            ctx.fillStyle = "red";
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        // Función para dibujar los ladrillos
+        function drawBricks() {
+            for (let c = 0; c < brickColumnCount; c++) {
+                for (let r = 0; r < brickRowCount; r++) {
+                    const b = bricks[c][r];
+                    // Dibujar solo si el status es 1 (activo) [cite: 141, 156]
+                    if (b.status === 1) { 
+                        // Calcular la posición del ladrillo [cite: 132]
+                        const brickX = (c * (brickWidth + brickPadding)) + brickOffsetLeft;
+                        const brickY = (r * (brickHeight + brickPadding)) + brickOffsetTop;
+                        
+                        // Asignar las coordenadas al objeto ladrillo
+                        b.x = brickX; 
+                        b.y = brickY;
+                        
+                        // Dibujar el ladrillo relleno
+                        ctx.beginPath();
+                        ctx.rect(brickX, brickY, brickWidth, brickHeight);
+                        ctx.fillStyle = "#0095DD";
+                        ctx.fill();
+                        ctx.closePath();
+                    }
+                }
+            }
+        }
+
+        // --- 5. FUNCIÓN DE COLISIÓN (Módulo 3) ---
+
+        function collisionDetection() {
+            for (let c = 0; c < brickColumnCount; c++) {
+                for (let r = 0; r < brickRowCount; r++) {
+                    const b = bricks[c][r]; // Ladrillo actual [cite: 155]
+
+                    if (b.status === 1) { // Solo verificar ladrillos activos [cite: 156]
+                        // La lógica de las 4 condiciones para la colisión (simplificada para el centro de la bola) [cite: 145]
+                        if (
+                            x > b.x && // Posición x de la bola es mayor que x del ladrillo [cite: 147]
+                            x < b.x + brickWidth && // Posición x de la bola es menor que x + ancho [cite: 148]
+                            y > b.y && // Posición y de la bola es mayor que y del ladrillo [cite: 149]
+                            y < b.y + brickHeight // Posición y de la bola es menor que y + altura [cite: 150]
+                        ) {
+                            speedY = -speedY; // Invertir la dirección vertical [cite: 159, 160]
+                            b.status = 0; // Desactivar el ladrillo para que desaparezca [cite: 161, 162]
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- 6. EL CICLO PRINCIPAL DEL JUEGO (Animación) ---
+
+        function draw() {
+            // a. Limpiar el canvas en cada ciclo [cite: 81, 90]
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+
+            // Dibujar objetos
+            drawBricks();
+            drawBall(); 
+
+            // Integración: Llamar a la función de colisión en cada fotograma [cite: 170, 173]
+            collisionDetection();
+
+            // b/c. Actualizar posición de la bola (Movimiento diagonal) [cite: 82]
+            x += speedX; // x += speedX
+            y += speedY; // y += speedY [cite: 114, 115]
+
+            // Lógica de rebote (Límites horizontales) [cite: 116]
+            // Si toca el borde derecho (x + radio > ancho) o izquierdo (x < radio)
+            if (x + ballRadius > canvas.width || x - ballRadius < 0) { 
+                speedX = -speedX; // Invertir dirección X [cite: 117, 118]
+            }
+
+            // Lógica de rebote (Límites verticales) [cite: 116]
+            // Si toca el borde inferior (y + radio > altura) o superior (y < radio)
+            if (y + ballRadius > canvas.height || y - ballRadius < 0) {
+                speedY = -speedY; // Invertir dirección Y [cite: 120, 121]
+            }
+            
+            // d. Repetir el ciclo [cite: 83]
+            requestAnimationFrame(draw); 
+        }
+
+        // Iniciar el ciclo de animación del juego [cite: 99, 100]
+        requestAnimationFrame(draw); 
+
+    </script>
+</body>
+</html>
